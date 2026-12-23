@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>(Cyber) Security incident tracker</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Tracker of major cyberattacks and AI security incidents, updated daily.">
+<style>
+:root { color-scheme: dark; }
+html, body { margin: 0; background: #0b0f14; }
+#dash-root {
+  --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 16px; --cds-font-size-title: 26px;
+  --cds-font-weight-medium: 500;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 16px; --cds-pad-lg: 24px;
+  --cds-radius: 10px; --cds-shadow-popover: 0 4px 16px rgba(0,0,0,.45);
+  --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: var(--cds-font-size-body);
+  color: var(--color-fg, #e8edf2); max-width: 1200px; margin: 0 auto; padding: 16px; box-sizing: border-box; min-height: 100vh;
+}
+#dash-root .dash-select { font: inherit; font-size: var(--cds-font-size-caption); padding: 5px 8px; border: 1px solid; border-radius: 8px; }
+#dash-root a { color: inherit; }
+</style>
+<style>
+#dash-root {
+  color-scheme: dark;
+  background-color: #0b0f14;
+  --color-bg: #0b0f14;
+  --color-panel: #131a22;
+  --color-fg: #e8edf2;
+  --color-fg-muted: #8b98a5;
+  --color-border-line: #243040;
+  --color-bad: #ff7a7a;
+  --color-ok: #4cc38a;
+  --color-warn: #f0b429;
+  --cds-text-secondary: #8b98a5;
+  --cds-chart-grid: #222c38;
+  --cds-chart-axis: #3a4655;
+  --cds-chart-muted: #4a5868;
+  --cds-surface-popover: #1b2430;
+  --cds-border: #2e3a4a;
+  --cds-shadow-popover: 0 6px 20px rgba(0,0,0,.5);
+  color: var(--color-fg);
+}
+#dash-root .dash-select { background-color: var(--color-panel); color: var(--color-fg); border-color: var(--color-border-line); }
+#dash-root .log-search { display: block; box-sizing: border-box; width: 100%; max-width: 480px; margin-bottom: var(--cds-gap-sm); padding: 6px 10px; font: inherit; font-size: 14px; background-color: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: 6px; }
+#dash-root .log-search::placeholder { color: var(--color-fg-muted, #8a8f98); }
+.aisec { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.aisec h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.aisec h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.aisec .lede { color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; max-width: 75ch; }
+.aisec .lede b { color: var(--color-fg); }
+.aisec .note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-sm); }
+.aisec .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--cds-gap-md); }
+.aisec .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.aisec .today-list { margin: var(--cds-gap-xs) 0 0; padding-left: 1.2em; }
+.aisec .today-list li { margin: 4px 0; line-height: 1.4; }
+.aisec .today-list .meta { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.aisec .tile-label { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0; }
+.aisec .tile-value { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: var(--cds-gap-xs) 0; line-height: 1.1; }
+.aisec .tile-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
+.aisec .up-bad { color: var(--color-bad); font-weight: var(--cds-font-weight-medium); }
+.aisec .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-md); }
+.aisec .chart { position: relative; min-height: 240px; }
+.aisec .chart svg { display: block; width: 100%; overflow: visible; }
+.aisec .chart text, .aisec .map text.lbl { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.aisec .chart .val { fill: var(--color-fg); font-variant-numeric: tabular-nums; }
+.aisec .chart .end { fill: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.aisec .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; color: var(--color-fg); }
+.aisec .tip span { color: var(--cds-text-secondary); display: block; }
+.aisec .legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-sm); padding: 0; list-style: none; }
+.aisec .month-legend .lg-btn { background: none; border: 0; padding: 2px 4px; color: inherit; font: inherit; cursor: pointer; border-radius: 4px; }
+.aisec .month-legend .lg-btn[aria-pressed="true"] { outline: 1px solid var(--cds-chart-axis); }
+.aisec .date-filter { display: inline-flex; align-items: center; gap: 4px; }
+.aisec .date-filter input { color-scheme: dark; }
+.aisec .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.aisec .refresh-btn { white-space: nowrap; }
+.aisec .month-zoom { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
+.aisec .month-h { margin: var(--cds-gap-md) 0 4px; font-size: var(--cds-font-size-body, 14px); }
+.aisec .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.aisec .filters { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-sm); }
+.aisec .tablewrap { overflow-x: auto; }
+.aisec table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
+.aisec th, .aisec td { text-align: left; padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.aisec th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); white-space: nowrap; }
+.aisec td.date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.aisec td.inc { font-weight: var(--cds-font-weight-medium); min-width: 220px; }
+.aisec .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--color-border-line); white-space: nowrap; }
+.aisec .pill.ai-Confirmed { border-color: var(--color-bad); color: var(--color-bad); }
+.aisec .pill.ai-Suspected { border-color: var(--color-warn); color: var(--color-warn); }
+.aisec .pill.sev-4 { background: rgba(255,122,122,.18); border-color: var(--color-bad); }
+.aisec .pill.act-AIitself { border-color: #c792ea; color: #c792ea; background: rgba(199,146,234,.12); }
+.aisec .pill.act-HumanusingAI { border-color: var(--color-warn); }
+.aisec .footnote { font-size: 12px; margin-top: var(--cds-gap-sm); }
+.aisec .pill.src { font-size: 11px; padding: 0 6px; margin-right: 6px; color: var(--color-fg-muted); }
+.aisec .pill.src-AIID { border-color: #5aa9e6; color: #5aa9e6; }
+.aisec .detail .pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0; font-size: 12px; }
+.aisec .pill.sev-3 { background: rgba(240,180,41,.14); border-color: var(--color-warn); }
+.aisec .sub { display: block; color: var(--color-fg-muted); margin-top: 2px; max-width: 260px; }
+.aisec .map { position: relative; min-height: 200px; }
+.aisec .map svg { display: block; width: 100%; }
+.aisec .map .land, .aisec .map .badge { vector-effect: non-scaling-stroke; }
+.aisec .map .land { stroke: var(--color-bg); stroke-width: .5; outline: none; }
+.aisec .map .land.hit { cursor: pointer; }
+.aisec .map .land.hit:hover, .aisec .map .land.hit:focus-visible { stroke: var(--color-fg); stroke-width: 1; }
+.aisec .map .land.sel { stroke: var(--color-fg); stroke-width: 1.8; }
+.aisec .map .badge-t { fill: var(--color-fg); font-size: var(--cds-font-size-caption); font-weight: 600; font-variant-numeric: tabular-nums; }
+.aisec .map .badge { fill: var(--color-bg); stroke: var(--color-fg); stroke-width: 1; }
+.aisec .zoom-ctl { position: absolute; top: 6px; right: 6px; display: flex; flex-direction: column; gap: 4px; z-index: 1; }
+.aisec .zoom-ctl button { width: 32px; height: 32px; border-radius: 8px; background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-border-line); font: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
+.aisec .zoom-ctl button:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
+.aisec .detail { margin-top: var(--cds-gap-md); border-top: 1px solid var(--color-border-line); padding-top: var(--cds-gap-md); }
+.aisec .detail-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--cds-gap-sm); flex-wrap: wrap; }
+.aisec .detail-head h3 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
+.aisec .detail ul { list-style: none; padding: 0; margin: var(--cds-gap-sm) 0 0; display: grid; gap: var(--cds-gap-sm); }
+.aisec .detail li { background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); }
+.aisec .detail .t { font-weight: var(--cds-font-weight-medium); }
+.aisec .detail .m { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: 2px; }
+.aisec .btn[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+.aisec .btn { background: transparent; color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: var(--cds-font-size-caption); cursor: pointer; }
+.aisec .pager { display: flex; align-items: center; justify-content: space-between; gap: var(--cds-gap-sm); flex-wrap: wrap; margin-top: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.aisec .pager .btns { display: flex; gap: 4px; flex-wrap: wrap; }
+.aisec .pager .btn { min-width: 32px; }
+.aisec .pager .btn:disabled { opacity: .35; cursor: default; }
+.aisec a { color: var(--aisec-s1); }
+.aisec .sources ul { margin: 0; padding-left: 1.1em; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.aisec .sources li { margin-bottom: 6px; }
+.aisec .sources h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-md) 0 var(--cds-gap-xs); }
+.aisec details { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.aisec details li { margin-bottom: 4px; }
+.aisec .src-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px 24px;margin-top:8px}
+.aisec .src-col h3{font-size:13px;margin:0 0 6px;color:var(--color-fg);font-weight:var(--cds-font-weight-medium)}
+.aisec .src-col h4{font-size:12px;margin:8px 0 2px;color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium)}
+.aisec .src-col ul{list-style:none;margin:0;padding:0}
+.aisec .src-col li{font-size:13px;line-height:1.5;margin:0 0 4px;padding-left:10px;position:relative}
+.aisec .src-col li::before{content:"–";position:absolute;left:0;color:var(--color-fg-muted)}
+.aisec .src-tag,.aisec .src-none{font-size:11px;color:var(--color-fg-muted)}
+.aisec .src-intro{font-size:13px;color:var(--color-fg-muted);margin:0}
+</style>
+</head>
+<body>
+<div id="dash-root">
+<div class="aisec">
+  <header id="top" class="top-bar">
+    <h1>(Cyber) Security incident tracker</h1>
+    <button type="button" class="btn refresh-btn" id="refresh-btn" aria-label="Refresh: reload the latest data and reset all filters and zoom" data-draw="refresh-btn" data-source="incidents">&#x21bb; Refresh</button>
+  </header>
+
+  <div class="card" id="daily" data-embeddable>
+    <h2>Day by day</h2>
+    <p class="tile-label">Incidents on <span data-draw="today-date" data-source="incidents">—</span></p>
+    <p class="tile-value" data-draw="today-count" data-source="incidents">—</p>
+    <p class="note">Covers the last full day (Korea time). Counted by the day an incident happened, or the day it was first reported when that is all we know. Many attacks are only disclosed days or weeks later, so a day's count can still grow. A scan runs every day around noon Korea time.</p>
+    <p class="tile-label" data-draw="today-list-label" data-source="incidents">Major incidents that day</p>
+    <ul class="today-list" data-draw="today-list" data-source="incidents"></ul>
+  </div>
+
+  <div class="card" id="monthly" data-embeddable>
+    <h2>New incidents over time</h2>
+    <p class="note"><b>Caveat:</b> every logged incident is counted. The latest weeks are read in more detail, so recent bars run higher partly because of coverage, not only more attacks. The latest week fills in as each daily scan runs, and many attacks are disclosed days or weeks later. The chart opens on the last 3 months and can be zoomed out to 6 months; older incidents are in the log below.</p>
+    <div class="filters" data-draw="month-range" data-source="incidents" role="group" aria-label="Time window"></div>
+    <h3 class="month-h">By attack type</h3>
+    <div class="chart" data-draw="month-type" data-source="incidents"></div>
+    <h3 class="month-h">By AI use</h3>
+    <div class="chart" data-draw="month-ai" data-source="incidents"></div>
+  </div>
+
+  <div class="card" id="map-country" data-embeddable>
+    <h2>Where attacks hit</h2>
+    <p class="note">Numbers show how many incidents in the log below hit each country (an incident naming several countries counts for each). Tap a country to filter the incident log below to it (tap again to clear); pinch, scroll or use + and − to zoom, and more numbers appear as you zoom in.</p>
+    <p class="note"><b>Caveat:</b> low numbers for some countries may reflect how incidents are gathered, not fewer attacks.</p>
+    <div class="map" data-draw="world-map" data-source="by_country world"></div>
+    <p class="note" style="margin-top: var(--cds-gap-sm)"><span data-draw="map-unmapped" data-source="country_unmapped">—</span> incidents in the log have unnamed or worldwide victims, so they aren't on the map.</p>
+  </div>
+
+  <div class="card" id="incident-log">
+    <h2>Incident log</h2>
+    <p class="note">Newest first. Search by keyword, or narrow by date, type, country, AI use or attacker. Tap a bar in the time chart to see that day's (or week's) incidents here.</p>
+    <input type="search" id="log-search" class="log-search" data-draw="log-search" data-source="incidents" placeholder="Search incidents, e.g. ransomware, hospital, Claude" aria-label="Search incidents">
+    <div class="filters">
+      <span class="date-filter" data-draw="date-filter" data-source="incidents"></span>
+      <select class="dash-select" data-draw="cat-filter" aria-label="Attack type" data-source="by_category"></select>
+      <select class="dash-select" data-draw="country-filter" aria-label="Country" data-source="by_country"></select>
+      <select class="dash-select" data-draw="ai-filter" aria-label="AI use"></select>
+      <select class="dash-select" data-draw="actor-filter" aria-label="Attacker"></select>
+    </div>
+    <div class="tablewrap">
+      <table data-source="incidents" data-row-key="incident">
+        <thead><tr>
+          <th data-field="date">Date</th>
+          <th data-field="incident">Incident</th>
+          <th data-field="target">Target</th>
+          <th data-field="country">Country</th>
+          <th data-field="category">Type</th>
+          <th data-field="severity_label">Severity*</th>
+          <th data-field="ai_use">AI used by attackers</th>
+          <th data-field="attacker">Attacker</th>
+          <th data-field="impact">Impact</th>
+          <th data-field="reported_by">Source</th>
+        </tr></thead>
+        <tbody data-draw="log"></tbody>
+      </table>
+    </div>
+    <div class="pager" data-draw="pager" data-source="incidents"></div>
+    <p class="note footnote">* Severity is our own 4-level scale based on reported impact: <b>Critical</b> = national-scale disruption, over 10 million people or over $100M lost; <b>High</b> = over 1 million people, operations halted or over $10M lost; <b>Moderate</b> = smaller confirmed harm; <b>Low</b> = research demonstration, test, or attack stopped before harm. For weapons, nuclear and bio cases, deaths mean High and mass civilian harm Critical. Where reports give no figures it is a judgment call, and early reports often understate damage.</p>
+  </div>
+
+  <div class="card sources" id="data-sources">
+    <h2>Data sources</h2>
+    <p class="src-intro">Grouped by region and where each outlet is based. Each incident in the log names its source, linked to the article where one was read.</p>
+    <div class="src-grid">
+      <div class="src-col"><h3>International</h3><ul><li><a href="https://incidentdatabase.ai/" target="_blank" rel="noopener">AI Incident Database (AIID)</a></li><li><a href="https://news.ycombinator.com/" target="_blank" rel="noopener">Hacker News</a> <span class="src-tag">early-warning feed</span></li><li><a href="https://oecd.ai/en/incidents" target="_blank" rel="noopener">OECD AI Incidents Monitor</a> <span class="src-tag">early-warning feed</span></li><li>Natural Earth <span class="src-tag">map outlines</span></li></ul></div>
+      <div class="src-col"><h3>North America</h3><h4>United States</h4><ul><li><a href="https://www.sec.gov/edgar/search/#/q=%22Item%201.05%22&amp;forms=8-K" target="_blank" rel="noopener">SEC EDGAR cyber filings (8-K)</a></li><li><a href="https://www.cisa.gov/news-events/cybersecurity-advisories" target="_blank" rel="noopener">CISA joint advisories</a></li><li><a href="https://www.securityweek.com/hack-attempt-reported-at-polands-nuclear-research-center/" target="_blank" rel="noopener">SecurityWeek</a></li><li><a href="https://www.recordedfuture.com/blog/japan-cyber-crisis-warnings" target="_blank" rel="noopener">Recorded Future</a></li><li><a href="https://therecord.media/germany-berlin-second-data-breach-city-agencies" target="_blank" rel="noopener">The Record</a></li><li><a href="https://www.anthropic.com/threat-intelligence-report-september-2026" target="_blank" rel="noopener">Anthropic threat intelligence reports</a></li><li><a href="https://openai.com/index/disrupting-malicious-uses-of-ai/" target="_blank" rel="noopener">OpenAI threat reports</a></li></ul></div>
+      <div class="src-col"><h3>Asia</h3><h4>South Korea</h4><ul><li><a href="https://www.koreaherald.com/article/10967830" target="_blank" rel="noopener">Korea Herald</a></li><li><a href="https://www.koreatimes.co.kr/economy/20261103/wave-of-cyber-breaches-exposes-growing-risks-to-koreas-digital-economy" target="_blank" rel="noopener">Korea Times</a></li></ul><h4>Japan</h4><ul><li><a href="https://www.security-next.com/" target="_blank" rel="noopener">Security NEXT</a></li></ul></div>
+      <div class="src-col"><h3>Europe</h3><h4>France</h4><ul><li><a href="https://www.euronews.com/2026/11/03/which-countries-in-europe-have-been-hit-by-supermarket-fridge-cyber-incidents" target="_blank" rel="noopener">Euronews</a></li><li><a href="https://www.lemagit.fr/" target="_blank" rel="noopener">LeMagIT</a></li></ul><h4>Switzerland</h4><ul><li><a href="https://www.swissinfo.ch/eng/various/federal-authorities-have-recorded-twelve-reports-of-attacks-involving-ai-agents/92495077" target="_blank" rel="noopener">Swissinfo</a></li><li><a href="https://www.ncsc.admin.ch/ncsc/en/home/aktuell/im-fokus/2024/bericht-datenanalyse-xplain.html" target="_blank" rel="noopener">National Cyber Security Centre (NCSC/BACS)</a></li></ul><h4>United Kingdom</h4><ul><li><a href="https://www.computerweekly.com/" target="_blank" rel="noopener">Computer Weekly</a></li></ul></div>
+      <div class="src-col"><h3>Middle East</h3><h4>Qatar</h4><ul><li><a href="https://aljazeera.com/news/2026/12/2/canada-reveals-125000-global-affairs-files-were-breached-in-cyberattacks" target="_blank" rel="noopener">Al Jazeera</a></li></ul></div>
+    </div>
+    <p class="src-intro">Other one-off sources, such as company notices, are linked from each incident in the log.</p>
+  </div>
+
+  <details>
+    <summary>About these numbers</summary>
+    <ul>
+      <li><b>AI incidents:</b> all incidents in the AI Incident Database by incident date (all AI harms, not only attacks), counted from its full snapshot of 14 Dec 2026 plus entries #1894–#1909 read on its site on 20 Dec. Older years keep growing as editors add incidents late.</li>
+      <li><b>Incident log:</b> every cyberattack, intrusion, AI-agent break-in and AI-system breach in the AI Incident Database since 2022 (full snapshot of 14 Dec 2026, plus entries up to #1909 read on its site), linked to its AIID entry, together with major attacks from public reporting that the AIID does not cover (most ransomware and data breaches without an AI angle). When an incident is in the AIID, its source is the AIID entry. The log is still a sample of all cyberattacks, so its per-year totals show the mix of attacks, not their true frequency. Several 2026 entries from other regions come from year-end news roundups (Infinum), labeled as such.</li>
+      <li><b>Weapons, nuclear &amp; bio:</b> cases where AI helped plan or build weapons or attacks (AIID and AI-company threat reports), cyberattacks on nuclear sites, and warning signs such as blocked bioweapon-research attempts. Severity here follows harm: deaths make an incident High, mass civilian harm Critical.</li>
+      <li><b>Attacker:</b> Human = people with no reported AI help; Human using AI = people who used AI as a tool (AI use confirmed or suspected); AI itself = an AI system acted on its own with no one intending the attack, such as AI agents breaking into real systems during tests or tasks. Plain AI mistakes are not counted as attacks.</li>
+      <li><b>Source labels:</b> AIID = AI Incident Database entry; Gov = government agency or regulator; Company = the victim's own disclosure; Research = security research firm; Press = news outlet; Roundup = year-end news summary.</li>
+      <li><b>Severity:</b> Critical = national-scale disruption, over 10 million people, or over $100 million in losses. High = over 1 million people, operations halted, or over $10 million. Moderate = smaller confirmed harm. Low = research demonstration or attack stopped before harm.</li>
+      <li><b>AI used by attackers:</b> Confirmed when an investigator, victim or AI company said the attackers used AI. Suspected when researchers judged it likely. None known otherwise, which does not rule AI out. Attacks on AI systems (like malicious Hugging Face models) are a separate question from attacks that use AI.</li>
+    </ul>
+  </details>
+</div>
+</div>
+<script src="assets/d3.min.js"></script>
+<script src="assets/dash.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
