@@ -54,10 +54,9 @@ html, body { margin: 0; background: #0b0f14; }
 .aisec .note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-sm); }
 .aisec .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--cds-gap-md); }
 .aisec .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
-.aisec .today-list { margin: var(--cds-gap-xs) 0 0; padding-left: 1.2em; }
-.aisec .today-list li { margin: 4px 0; line-height: 1.4; }
-.aisec .added-more { margin-top: var(--cds-gap-sm); }
-.aisec .today-list .meta { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.aisec .added-list-ul { margin: var(--cds-gap-xs) 0 0; padding-left: 1.2em; }
+.aisec .added-list-ul li { margin: 4px 0; line-height: 1.4; }
+.aisec .added-list-ul .meta { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
 .aisec .tile-label { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0; }
 .aisec .tile-value { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: var(--cds-gap-xs) 0; line-height: 1.1; }
 .aisec .tile-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
@@ -152,18 +151,9 @@ html, body { margin: 0; background: #0b0f14; }
     <h2>Newly added</h2>
     <p class="tile-label">Added to the log on <span data-draw="added-date" data-source="incidents">—</span></p>
     <p class="tile-value" data-draw="added-count" data-source="incidents">—</p>
-    <p class="note">Everything the latest daily scan added, whatever day the incident happened. Most severe first.</p>
-    <ul class="today-list" id="added-list" data-draw="added-list" data-source="incidents"></ul>
-    <button type="button" class="btn added-more" data-draw="added-more" data-source="incidents" aria-controls="added-list" hidden></button>
-  </div>
-
-  <div class="card" id="daily" data-embeddable>
-    <h2>Day by day</h2>
-    <p class="tile-label">Incidents on <span data-draw="today-date" data-source="incidents">—</span></p>
-    <p class="tile-value" data-draw="today-count" data-source="incidents">—</p>
-    <p class="note">Covers the last full day (Korea time). Counted by the day an incident happened, or the day it was first reported when that is all we know. Many attacks are only disclosed days or weeks later, so a day's count can still grow. A scan runs every day around noon Korea time.</p>
-    <p class="tile-label" data-draw="today-list-label" data-source="incidents">Major incidents that day</p>
-    <ul class="today-list" data-draw="today-list" data-source="incidents"></ul>
+    <p class="note">New incidents from the latest daily scan, whatever day they happened. A scan runs every day around noon Korea time.</p>
+    <p class="tile-label" data-draw="added-list-label" data-source="incidents">High and Critical incidents</p>
+    <ul class="added-list-ul" data-draw="added-list" data-source="incidents"></ul>
   </div>
 
   <div class="card" id="monthly" data-embeddable>

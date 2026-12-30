@@ -165,7 +165,7 @@ window.aisec.tUnit = 'day'; // default view: daily bars
 window.aisec.tWin = null; // always open on the last 3 months
 window.aiRefresh = () => {
   const a = window.aisec;
-  a.filter = {cat: '', year: '', country: '', ai: '', actor: '', q: '', from: '', to: ''}; a.page = 0; a.tWin = null; a.tFocus = {}; a.zoom = null; a.addedAll = false;
+  a.filter = {cat: '', year: '', country: '', ai: '', actor: '', q: '', from: '', to: ''}; a.page = 0; a.tWin = null; a.tFocus = {}; a.zoom = null;
   const s = document.getElementById('log-search'); if (s) s.value = '';
   new Set([...document.querySelectorAll('[data-draw]')].map((el) => el.dataset.draw)).forEach((n) => { try { dash.draw(n); } catch (e) {} });
   setTimeout(() => { try { location.reload(); } catch (e) {} }, 50);
@@ -295,82 +295,38 @@ tPanels.forEach((panel) => dash.draw(panel, (el) => {
     }, {passive: false});
 }));
 
-// Today card: incidents that happened (or were first reported) today, viewer's local date
+// Newly added card: what the latest scan added, whatever the incident date; lists High and Critical only
 window.aisec.latestAdded = (data) => data.reduce((m, r) => (r.added && r.added > m ? r.added : m), '');
-// the last full day in Korea time (the scheduled scan runs at 08:00 KST and covers the day before)
-window.aisec.todayStr = () => new Date(Date.now() + 9 * 3600e3 - 864e5).toISOString().slice(0, 10);
 window.aisec.fmtDay = (s) => d3.utcFormat('%-d %b %Y')(new Date(s + 'T00:00:00Z'));
-window.aisec.latestDay = (data) => { const t = window.aisec.todayStr(); return data.reduce((m, r) => (/^\d{4}-\d\d-\d\d$/.test(r.day || '') && r.day <= t && r.day > m ? r.day : m), ''); };
-// one linked incident line, shared by the "Newly added" and "Day by day" lists
-const incidentLi = (ul, txt, meta, url) => {
-  const x = document.createElement('li');
-  if (/^https:\/\//.test(url || '')) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = txt; x.appendChild(a); }
-  else x.appendChild(document.createTextNode(txt));
-  if (meta) { const s = document.createElement('span'); s.className = 'meta'; s.textContent = ' · ' + meta; x.appendChild(s); }
-  ul.appendChild(x);
-};
-const incidentMeta = (r) => [r.country, r.severity_label, r.ai_use !== 'None known' ? 'AI ' + r.ai_use.toLowerCase() : '', r.source_type === 'Gov' ? 'Gov: ' + r.reported_by : r.reported_by].filter(Boolean).join(' · ');
-const bySeverity = (a, b) => (+b.severity - +a.severity) || ((b.ai_use !== 'None known') - (a.ai_use !== 'None known'));
-
-// Newly added card: every row the latest scan added, whatever the incident date
-const ADDED_MAX = 10;
 const addedRows = () => {
   const d = dash.data('incidents');
-  if (d.status !== 'ok') return {status: d.status, rows: [], day: ''};
+  if (d.status !== 'ok') return {status: d.status, rows: [], major: [], day: ''};
   const day = window.aisec.latestAdded(d.data);
-  return {status: 'ok', day, rows: day ? d.data.filter((r) => r.added === day).sort((a, b) => bySeverity(a, b) || d3.descending(a.day, b.day)) : []};
+  const rows = day ? d.data.filter((r) => r.added === day) : [];
+  const major = rows.filter((r) => +r.severity >= 3).sort((a, b) => (+b.severity - +a.severity) || d3.descending(a.day, b.day));
+  return {status: 'ok', day, rows, major};
 };
 const whenTxt = (r) => (!r.day ? '' : r.day_basis === 'approx' ? 'around ' + d3.utcFormat('%b %Y')(new Date(r.day + 'T00:00:00Z')) : (r.day_basis === 'reported' ? 'reported ' : 'happened ') + window.aisec.fmtDay(r.day));
 dash.draw('added-date', (el) => { const p = addedRows(); el.textContent = p.day ? window.aisec.fmtDay(p.day) : '—'; });
 dash.draw('added-count', (el) => { const p = addedRows(); el.textContent = p.status === 'ok' ? String(p.rows.length) : '—'; });
+dash.draw('added-list-label', (el) => { const n = addedRows().major.length; el.textContent = 'High and Critical incidents' + (n ? ' (' + n + ')' : ''); });
 dash.draw('added-list', (ul) => {
   const p = addedRows();
   ul.replaceChildren();
-  if (p.status === 'error') { incidentLi(ul, 'Could not load the incident log.'); return; }
-  for (const r of window.aisec.addedAll ? p.rows : p.rows.slice(0, ADDED_MAX)) incidentLi(ul, r.incident, [whenTxt(r), incidentMeta(r)].filter(Boolean).join(' · '), r.source_url);
-});
-dash.draw('added-more', (el) => {
-  const n = addedRows().rows.length, open = !!window.aisec.addedAll;
-  el.hidden = n <= ADDED_MAX;
-  el.textContent = open ? 'Show fewer' : 'Show all ' + n;
-  el.setAttribute('aria-expanded', String(open));
-  el.onclick = () => { window.aisec.addedAll = !open; dash.draw('added-list'); dash.draw('added-more'); };
-});
-
-dash.draw('today-date', (el) => { el.textContent = window.aisec.fmtDay(window.aisec.todayStr()); });
-dash.draw('today-count', (el) => {
-  const d = dash.data('incidents');
-  if (d.status !== 'ok') { el.textContent = '—'; return; }
-  const t = window.aisec.todayStr();
-  el.textContent = String(d.data.filter((r) => r.day === t).length);
-});
-const todayPick = (d) => {
-  const t = window.aisec.todayStr();
-  let rows = d.data.filter((r) => r.day === t), day = t;
-  if (!rows.length) { day = window.aisec.latestDay(d.data); rows = d.data.filter((r) => r.day === day); }
-  return {rows, day, isToday: day === t};
-};
-dash.draw('today-list-label', (el) => {
-  const d = dash.data('incidents');
-  if (d.status !== 'ok') return;
-  const p = todayPick(d);
-  el.textContent = p.isToday ? 'Major incidents that day' : (p.day ? 'Nothing logged for that day yet. Latest incidents, ' + window.aisec.fmtDay(p.day) : 'Nothing logged yet');
-});
-dash.draw('today-list', (ul) => {
-  const d = dash.data('incidents');
-  ul.replaceChildren();
-  if (d.status !== 'ok') return;
-  const p = todayPick(d);
-  const isMajor = (r) => +r.severity >= 3 || r.ai_use !== 'None known';
-  const list = (p.isToday ? p.rows.filter(isMajor) : p.rows)
-    .sort(bySeverity);
-  const MAX = 10;
-  const li = (txt, meta, url) => incidentLi(ul, txt, meta, url);
-  if (!list.length) { li(p.rows.length ? 'No High or Critical incidents and no AI use among them.' : 'Nothing yet.', ''); return; }
-  for (const r of list.slice(0, MAX)) {
-    li(r.incident, incidentMeta(r), r.source_url);
+  const li = (txt, meta, url) => {
+    const x = document.createElement('li');
+    if (/^https:\/\//.test(url || '')) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = txt; x.appendChild(a); }
+    else x.appendChild(document.createTextNode(txt));
+    if (meta) { const s = document.createElement('span'); s.className = 'meta'; s.textContent = ' · ' + meta; x.appendChild(s); }
+    ul.appendChild(x);
+  };
+  if (p.status === 'error') { li('Could not load the incident log.'); return; }
+  if (p.status !== 'ok') return;
+  if (!p.major.length) { li('None in this scan.'); return; }
+  for (const r of p.major) {
+    const src = r.source_type === 'Gov' ? 'Gov: ' + r.reported_by : r.reported_by;
+    li(r.incident, [whenTxt(r), r.country, r.severity_label, r.ai_use !== 'None known' ? 'AI ' + r.ai_use.toLowerCase() : '', src].filter(Boolean).join(' · '), r.source_url);
   }
-  if (list.length > MAX) li('+' + (list.length - MAX) + ' more in the incident log', '');
 });
 
 // Day-by-day charts
