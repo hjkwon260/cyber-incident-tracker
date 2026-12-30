@@ -56,6 +56,7 @@ html, body { margin: 0; background: #0b0f14; }
 .aisec .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
 .aisec .today-list { margin: var(--cds-gap-xs) 0 0; padding-left: 1.2em; }
 .aisec .today-list li { margin: 4px 0; line-height: 1.4; }
+.aisec .added-more { margin-top: var(--cds-gap-sm); }
 .aisec .today-list .meta { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
 .aisec .tile-label { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0; }
 .aisec .tile-value { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: var(--cds-gap-xs) 0; line-height: 1.1; }
@@ -146,6 +147,15 @@ html, body { margin: 0; background: #0b0f14; }
     <h1>(Cyber) Security incident tracker</h1>
     <button type="button" class="btn refresh-btn" id="refresh-btn" aria-label="Refresh: reload the latest data and reset all filters and zoom" data-draw="refresh-btn" data-source="incidents">&#x21bb; Refresh</button>
   </header>
+
+  <div class="card" id="newly-added" data-embeddable>
+    <h2>Newly added</h2>
+    <p class="tile-label">Added to the log on <span data-draw="added-date" data-source="incidents">—</span></p>
+    <p class="tile-value" data-draw="added-count" data-source="incidents">—</p>
+    <p class="note">Everything the latest daily scan added, whatever day the incident happened. Most severe first.</p>
+    <ul class="today-list" id="added-list" data-draw="added-list" data-source="incidents"></ul>
+    <button type="button" class="btn added-more" data-draw="added-more" data-source="incidents" aria-controls="added-list" hidden></button>
+  </div>
 
   <div class="card" id="daily" data-embeddable>
     <h2>Day by day</h2>
